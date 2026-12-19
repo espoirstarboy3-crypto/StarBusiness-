@@ -56,4 +56,48 @@ function showPage(id,b){document.querySelectorAll('.page').forEach(x=>x.classLis
 function detail(i){let x=items[i];document.getElementById('detailContent').innerHTML=`<div class="photo" style="height:230px;border-radius:18px;margin-top:15px">${x.emoji}</div><h2>${escapeHtml(x.title)}</h2><div class="price">${money(x.price,x.currency)}</div><p class="muted">⌖ ${escapeHtml(x.district||'Kinshasa')} · ${escapeHtml(x.category)}</p><div class="panel">${escapeHtml(x.desc)}</div><div class="notice">Démo uniquement : ne verse pas d'argent au vendeur depuis cette maquette. Les paiements sécurisés seront ajoutés après intégration d'un prestataire agréé.</div><button class="primary" onclick="alert('La commande sera activée dans une prochaine version.')">Commander (démo)</button>`;showPage('detail')}
 document.getElementById('listingForm').addEventListener('submit',e=>{e.preventDefault();items.unshift({title:document.getElementById('title').value,price:Number(document.getElementById('price').value),currency:document.getElementById('formCurrency').value,category:document.getElementById('category').value,district:document.getElementById('district').value||'Kinshasa',emoji:'🛍️',desc:'Nouvelle annonce publiée en mode démonstration.'});e.target.reset();category='Tout';renderProducts();showPage('home');alert('Annonce ajoutée à la démonstration !')});
 renderProducts();
-</script></body></html>
+</script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script>
+  const SUPABASE_URL = "https://wqarqvsqueveijwotmacq.supabase.co";
+  const SUPABASE_KEY = "COLLE_TA_CLE_PUBLIABLE_ICI";
+  const supabaseClient = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+
+  async function chargerAnnonces() {
+    const { data, error } = await supabaseClient
+      .from("annonces")
+      .select("*")
+      .order("created_at", { ascending: false });
+    if (error) {
+      console.error("Erreur lecture :", error);
+      return;
+    }
+    if (data && data.length > 0) {
+      items = data.map(a => ({
+        title: a.title,
+        price: Number(a.price_usd),
+        currency: 'USD',
+        category: a.category,
+        district: a.area || 'Kinshasa',
+        emoji: '📦',
+        desc: a.description || ''
+      }));
+      renderProducts();
+    }
+  }
+
+  async function publierAnnonce(nouvelleAnnonce) {
+    const { data, error } = await supabaseClient
+      .from("annonces")
+      .insert([nouvelleAnnonce])
+      .select();
+    if (error) {
+      console.error("Erreur publication :", error);
+      return null;
+    }
+    return data[0];
+  }
+
+  chargerAnnonces();
+</script>
+</body></html>
